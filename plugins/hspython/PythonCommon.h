@@ -117,9 +117,15 @@ std::deque<Event> TakeEvents(Script* script);
 void LogPythonError(const char* where);
 int DispatchEventsFor(Script* s); /* mq_module.cpp */
 
+/* ImguiModule.cpp: drop a finished script's draw callbacks (GIL held); drop all on shutdown (takes the GIL). */
+void ImguiScriptEnd(Script* s);
+void ImguiShutdown();
+
 } // namespace pyhost
 
-/* Defined in mq_module.cpp; registered with PyImport_AppendInittab("mq", ...). */
+/* Defined in mq_module.cpp / ImguiModule.cpp; registered with PyImport_AppendInittab. */
 PyObject* CreateMqModule();
+PyObject* CreateImguiModule();
+PyObject* CreateMqImguiNamespace();
 
 #endif /* HSPYTHON_COMMON_H */

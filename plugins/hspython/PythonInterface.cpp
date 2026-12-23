@@ -51,6 +51,10 @@ bool Interface::Start() {
             std::fprintf(stderr, "HSPython: PyImport_AppendInittab(mq) failed\n");
             return false;
         }
+        if (PyImport_AppendInittab("imgui", CreateImguiModule) != 0) {
+            std::fprintf(stderr, "HSPython: PyImport_AppendInittab(imgui) failed\n");
+            return false;
+        }
         PyConfig config;
         PyConfig_InitPythonConfig(&config);
         config.parse_argv = 0;

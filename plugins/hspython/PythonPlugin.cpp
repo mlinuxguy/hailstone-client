@@ -262,6 +262,7 @@ HAILSTONE_EXPORT void ShutdownPlugin(void) {
                 g_rt->handlers.clear(); /* the interpreter goes away below; no DECREFs */
             }
             /* Only finalise CPython when no script thread is left running. */
+            ImguiShutdown(); /* drop the draw callbacks while the interpreter is still up */
             if (Interface::IsUp()) Interface::Stop();
             delete g_rt;
             g_rt = nullptr;

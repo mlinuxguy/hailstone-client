@@ -114,7 +114,7 @@ both are useful for tracing which condition a macro reached.
   bindings with no Hailstone equivalent are not present.
 - Files: `plugins/hspython/PythonPlugin.cpp` (plugin entry and `/python`), `PythonThread.cpp` (threads,
   tick lending, events), `PythonInterface.cpp` (interpreter), `mq_module.cpp` (the `mq` module),
-  `PythonSandbox.cpp` (the script sandbox).
+  `ImguiModule.cpp` (the `imgui` module and `mq.imgui`), `PythonSandbox.cpp` (the script sandbox).
 
 ## Script folders and sandbox
 
@@ -134,3 +134,109 @@ Python scripts follow the same rules as Lua scripts:
   `site-packages` and stdlib zip files from `sys.path` are readable so ordinary modules like `re`,
   `json` and `configparser` work; the rest of the game folder is not.
 
+## Drawing with Dear ImGui
+
+HSPython binds Hailstone's own Dear ImGui (the client's `imgui.dll`, the same widgets Lua's `ImGui`
+table wraps) for Python scripts.  A script registers one or more draw callbacks with
+`mq.imgui.init(name, fn)`; the plugin's `OnUpdateImGui` calls each callback once per UI refresh, inside
+the client's ImGui frame, on the client's thread.  Import the widgets with `import imgui`.
+
+A draw callback only draws.  It runs between the script thread's ticks while the plugin holds the GIL,
+so it must not call `mq.parse`, `mq.cmd`, `mq.delay` or other `mq` calls (they need the script thread's
+tick and would deadlock).  Publish a snapshot from the script thread instead (assigning a new list or
+tuple is atomic under the GIL) and let the callback draw it; have the callback set plain module
+variables (`rescan = True`, `inspect = (item_id, augs)`) and act on them in the script's own loop
+after `mq.delay`.  Widget calls outside a draw callback raise `RuntimeError` and are not allowed to
+touch ImGui.
+
+```python
+import imgui
+import mq
+
+open_state = [True]
+rows = []            # the snapshot: [{"name": ..., "icon": ..., "item_id": ...}, ...]
+want_inspect = None  # the callback -> loop
+
+def draw():
+    global want_inspect
+    still_open, visible = imgui.begin("My Window###mywindow", open_state)
+    open_state[0] = still_open
+    if visible:
+        if imgui.begin_table("t", 2, imgui.TableFlags.Borders | imgui.TableFlags.RowBg):
+            imgui.table_setup_column("Item", imgui.TableColumnFlags.WidthStretch, 200.0)
+            imgui.table_setup_column("ID", imgui.TableColumnFlags.WidthFixed, 60.0)
+            imgui.table_headers_row()
+            for row in rows:
+                imgui.table_next_row()
+                imgui.table_next_column()
+                pos = imgui.get_cursor_screen_pos()
+                icon = imgui.item_icon(row["icon"])        # (tex, u0, v0, u1, v1) or None
+                if icon is not None:
+                    tex, u0, v0, u1, v1 = icon
+                    imgui.draw_image(tex, pos[0], pos[1], pos[0] + 16, pos[1] + 16, u0, v0, u1, v1)
+                imgui.set_cursor_pos_x(imgui.get_cursor_pos_x() + 20)
+                _sel, clicked = imgui.selectable(row["name"])
+                if clicked:
+                    want_inspect = row["item_id"]
+                imgui.table_next_column()
+                imgui.text(str(row["item_id"]))
+            imgui.end_table()
+    imgui.end()
+
+mq.imgui.init("mywindow", draw)
+while open_state[0]:
+    if want_inspect is not None:
+        mq.inspect_item(want_inspect)
+        want_inspect = None
+    mq.delay(100)
+mq.imgui.destroy("mywindow")
+```
+
+`mq.imgui`:
+
+| Method | What it does |
+|---|---|
+| `init(name, fn)` | Register `fn()` as the draw callback for window `name` (unique across running scripts). It runs every UI refresh until the script ends, `destroy` is called or `fn` raises (the callback is then removed and the error logged, once). |
+| `destroy(name)` | Stop drawing this script's window. |
+| `exists(name)` | `True` when this script has a window `name` registered. |
+
+The `imgui` module.  `imgui.Col`, `imgui.Cond`, `imgui.TableFlags`, `imgui.TableColumnFlags`,
+`imgui.SortDirection` and `imgui.SelectableFlags` carry the Dear ImGui enum values (`imgui.Col.Text`,
+`imgui.TableFlags.Sortable`, ...).  Colours are `(r, g, b, a)` floats 0..1.
+
+| Function | What it does |
+|---|---|
+| `begin(name, open_state=None)` | Start the window; returns `(still_open, visible)`.  Pass `[True]` as `open_state`: the list's item becomes `False` when the window's close button is clicked.  Always call `end()`. |
+| `end()` | Close the window opened by `begin`. |
+| `set_next_window_size(w, h, cond=0)` | `imgui.Cond.FirstUseEver` etc. |
+| `set_next_window_size_constraints(min_w, min_h, max_w, max_h)` | Size limits for the next window. |
+| `text(s)` / `text_colored(r, g, b, a, s)` / `text_disabled(s)` | One line of text (no printf formatting; use f-strings / `%`). |
+| `separator()` / `same_line(offset=0, spacing=-1)` | Layout. |
+| `selectable(label, selected=False, flags=0, width=0, height=0)` | Returns `(selected, pressed)`. |
+| `checkbox(label, value)` | Returns `(value, changed)`. |
+| `button(label) -> bool`, `is_item_hovered() -> bool` | Simple widgets and the last widget's hover state. |
+| `begin_tooltip() -> bool` / `end_tooltip()` | Tooltip for the last item; call `end_tooltip()` only when `begin_tooltip()` returned `True`. |
+| `push_id(s)` / `pop_id()` | Scope ids (labels used more than once in a frame need unique ids). |
+| `push_style_color(col, r, g, b, a)` / `pop_style_color(n=1)` | Text/header colours (`imgui.Col.Button` etc). |
+| `columns(n, id=None, border=False)` / `next_column()` | Legacy ImGui columns (as Lua's `ImGui.Columns` / `NextColumn`). |
+| `combo(label, current_index, items) -> new_index` | Drop-down: `current_index` is 0-based and `items` is a list of strings (or one `"\0"`-separated string). |
+| `push_item_width(w)` / `pop_item_width()` | Width of the next item/control. |
+| `get_window_size() -> (w, h)` | Current window size. |
+| `get_cursor_screen_pos() -> (x, y)` / `get_cursor_pos_x() -> float` / `set_cursor_pos_x(x)` | Cursor placement, in screen pixels for the draw calls below. |
+| `get_content_region_avail() -> (w, h)` | Width/height left in the current window content region, for right-aligned layouts. |
+| `calc_text_size(text) -> (w, h)` / `get_frame_height() -> float` | Measure a label and a standard widget height with the current font. |
+| `get_style_var(name) -> float \| (x, y)` | Read a style value (`WindowPadding`, `ItemSpacing`, `ItemInnerSpacing`, `FramePadding`, `CellPadding`, `IndentSpacing`, `ScrollbarSize`, `FrameBorderSize`, `WindowBorderSize`). |
+| `begin_table(name, columns, flags=0) -> bool` / `end_table()` | Sortable, resizable table. |
+| `table_setup_column(label, flags=0, width=0.0)` | Set up one column: its label, flags and width. |
+| `table_setup_scroll_freeze(cols, rows)` / `table_headers_row()` | Freeze header rows; draw the header row. |
+| `table_next_row()` / `table_next_column() -> bool` | Advance the table. |
+| `table_get_sort_specs()` | `None`, or `(column_index, ascending)` when the user changed the sort; the changed flag is cleared. |
+| `table_sort_specs()` | `None`, or `(dirty, [{"column", "user_id", "order", "direction"}, ...])` without clearing. |
+| `table_set_sort_specs_dirty(dirty)` | Set the sort-changed flag (to clear a change after reading `table_sort_specs()`). |
+| `item_icon(icon)` | `None`, or `(tex, u0, v0, u1, v1)` for an item's `Icon` value (the client's `A_DragItem` art: dragitemN.dds).  The texture is valid for the current draw callback only: ask again every frame. |
+| `spell_icon(icon)` | The same for a spell's `SpellIcon` (spellsNN.tga / A_SpellIcons). |
+| `draw_image(tex, x0, y0, x1, y1 [, u0, v0, u1, v1 [, r, g, b, a]])` | Draw a texture (from `item_icon` / `spell_icon`) on the window's draw list at screen coordinates; `u0..v1` default to the whole texture, colour to white. |
+
+`mq.inspect_item(item_id[, augments]) -> bool` opens the item display for an item, as clicking its
+link does (`augments`: up to six augment item ids); use it from the script thread, not from a draw
+callback.

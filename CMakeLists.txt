@@ -1179,9 +1179,9 @@ if(HAILSTONE_PYTHON_PLUGIN)
   if(Python3_FOUND)
     add_library(HSPython MODULE plugins/hspython/PythonPlugin.cpp plugins/hspython/PythonInterface.cpp
                                plugins/hspython/PythonThread.cpp plugins/hspython/PythonSandbox.cpp
-                               plugins/hspython/mq_module.cpp)
+                               plugins/hspython/mq_module.cpp plugins/hspython/ImguiModule.cpp)
     target_include_directories(HSPython PRIVATE sdk plugins/hspython)
-    target_link_libraries(HSPython PRIVATE Python3::Python)
+    target_link_libraries(HSPython PRIVATE Python3::Python imgui)
     if(MSVC)
       target_compile_definitions(HSPython PRIVATE _CRT_SECURE_NO_WARNINGS) # fopen is fine as used, as for hailstone_engine
     endif()

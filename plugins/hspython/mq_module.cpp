@@ -216,6 +216,37 @@ static PyObject* mq_parse(PyObject*, PyObject* args) {
     return PyUnicode_FromString(out);
 }
 
+/* mq.inspect_item(item_id[, augments]): open the item display for an item as clicking its link does
+ * (Hailstone's host inspect_item; augments: up to six augment ids). True when opened. */
+static PyObject* mq_inspect_item(PyObject*, PyObject* args) {
+    unsigned long id = 0;
+    PyObject* augs = Py_None;
+    if (!PyArg_ParseTuple(args, "k|O", &id, &augs)) return nullptr;
+    uint32_t augment_ids[6] = {0, 0, 0, 0, 0, 0};
+    bool has_augs = false;
+    if (augs != Py_None) {
+        if (!PySequence_Check(augs) || PySequence_Size(augs) > 6) {
+            PyErr_SetString(PyExc_TypeError, "augments must be a sequence of at most six item ids");
+            return nullptr;
+        }
+        has_augs = true;
+        for (Py_ssize_t i = 0; i < PySequence_Size(augs); ++i) {
+            PyObject* o = PySequence_GetItem(augs, i);
+            if (!o) return nullptr;
+            long v = PyLong_AsLong(o);
+            Py_DECREF(o);
+            if (v == -1 && PyErr_Occurred()) return nullptr;
+            augment_ids[i] = static_cast<uint32_t>(v);
+        }
+    }
+    HostCall tick;
+    if (!tick.ok()) return nullptr;
+    int opened = 0;
+    if (HailstonePluginHost(g_host) && g_host->inspect_item)
+        opened = g_host->inspect_item(g_host->host, static_cast<uint32_t>(id), has_augs ? augment_ids : nullptr);
+    return PyBool_FromLong(opened != 0);
+}
+
 /* mq.gamestate(): the client's game state (GAMESTATE_*, 0 before the first). */
 static PyObject* mq_gamestate(PyObject*, PyObject*) {
     HostCall tick;
@@ -538,6 +569,8 @@ static PyMethodDef mq_methods[] = {
     {"parse_tlo", (PyCFunction)mq_parse_tlo, METH_VARARGS,
      "parse_tlo(text) -> str | None\n-- alias of parse()"},
     {"gamestate", (PyCFunction)mq_gamestate, METH_NOARGS, "gamestate() -> int\n-- the client's GAMESTATE_* value"},
+    {"inspect_item", (PyCFunction)mq_inspect_item, METH_VARARGS,
+     "inspect_item(item_id[, augments]) -> bool\n-- open the item display as clicking the item's link does"},
     {"get_player", (PyCFunction)mq_get_player, METH_NOARGS,
      "get_player() -> dict | None\n-- the player's fields (see HailstonePlayer)"},
     {"get_spawn", (PyCFunction)mq_get_spawn, METH_VARARGS,
@@ -585,6 +618,9 @@ PyObject* CreateMqModule() {
     PyObject* m = PyModule_Create(&mq_module_def);
     if (!m) return nullptr;
     PyModule_AddStringConstant(m, "__version__", HSPYTHON_VERSION);
+    if (PyObject* ns = CreateMqImguiNamespace()) {
+        if (PyModule_AddObject(m, "imgui", ns) != 0) Py_DECREF(ns);
+    }
     return m;
 }
 

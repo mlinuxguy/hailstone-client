@@ -321,6 +321,7 @@ void RunScriptThread(Script* s) {
 
     if (InTick()) LeaveTick();
     ClearHandlers(s);
+    ImguiScriptEnd(s);
     tl_script = nullptr;
     PyGILState_Release(gil);
 }
