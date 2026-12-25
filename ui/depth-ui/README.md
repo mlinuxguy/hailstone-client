@@ -4,19 +4,20 @@ An add-on interface for Hailstone: the built-in **Modern** interface with a more
 Panels, bars, buttons, hotbar/HUD tiles and the shared dialog window body draw soft drop shadows, lit top
 edges, a smooth gradient sheen that fades into the body, recessed tracks, a recessed chat page and input, and 1-pixel bevels.
 
-Current version: **v1.0.2** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.2
+Current version: **v1.0.3** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.3
 
 It is Lua-only. No C++ changes, no rebuild, and no files outside this folder are touched, so it is easy to
 try and easy to remove. Everything here is GPLv2, like the rest of Hailstone, and derived from `ui/modern`
-at the current `main`.
+at the **v0.7.8-beta** release, so it runs on the released client and asks for no newer APIs (manifest
+`min_client 0.7.8-beta`). When the next client release lands the pack will be re-merged with its `ui/modern`.
 
 ## Download
 
 The pack is published as a Hailstone add-on: https://github.com/mlinuxguy/hailstone-depth-ui
 
-Grab the ready-made zip from the v1.0.2 release page:
+Grab the ready-made zip from the v1.0.3 release page:
 
-**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.2** -> `depth-ui-1.0.2.zip`
+**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.3** -> `depth-ui-1.0.3.zip`
 
 (The older `depth-ui-test-1` zip on this repo is the first test drop and does not have the gradient
 restyle.)
@@ -31,12 +32,12 @@ restyle.)
 ## Install by hand
 
 1. Locate your Hailstone install folder (the one holding `hailstone.exe`).
-2. Unpack `depth-ui-1.0.2.zip` into the `ui` folder inside it, or unzip the release asset into the
+2. Unpack `depth-ui-1.0.3.zip` into the `ui` folder inside it, or unzip the release asset into the
    Hailstone **data** folder so that `<data>/ui-addons/depth-ui/ui/depth-ui/ui.ini` exists. From PowerShell
    for the manual route:
 
    ```powershell
-   Expand-Archive -Path .\depth-ui-1.0.2.zip -DestinationPath "C:\path\to\Hailstone\ui"
+   Expand-Archive -Path .\depth-ui-1.0.3.zip -DestinationPath "C:\path\to\Hailstone\ui"
    ```
 
    The resulting files must land at `<Hailstone>\ui\depth-ui\ui.ini`; if you get
