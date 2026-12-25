@@ -201,26 +201,23 @@ end
 T.Lift = lift
 function T.DepthK() return DEPTH.k end
 
--- A vertical light ramp clipped to a rounded tile: `steps` slices of the rounded fill, each clipped to its own
--- band, stepping from alpha aTop at ya to aBot at yb. ImGui's gradient fill cannot round its corners; this can,
--- and the steps blend into a smooth fade (a hard band with a fixed edge reads as a thick painted stripe).
-local function ramp(x0, y0, x1, y1, rad, s, ya, yb, cr, cg, cb, aTop, aBot, steps)
-  local span = yb - ya
-  if span < 0.5 then return end
-  steps = steps or math.max(3, math.min(10, math.floor(span / math.max(1.5 * s, 1) + 0.5)))
-  for i = 0, steps - 1 do
-    local t0, t1 = i / steps, (i + 1) / steps
-    local a = aTop + (aBot - aTop) * (t0 + t1) * 0.5
-    if a > 0.002 then
-      ui.PushClipRect(x0, ya + span * t0, x1, ya + span * t1 + 0.5, true)
-      ui.DrawRectFilled(x0, y0, x1, y1, cr, cg, cb, a, rad)
-      ui.PopClipRect()
-    end
-  end
+-- A vertical light ramp over a rounded tile: one gradient fill from alpha aTop at ya to aBot at yb. The gradient
+-- primitive cannot round its corners, so a band that touches the tile's top (or bottom) edge is inset there
+-- enough that its ends stay inside the rounded shoulders. (The old `steps` argument is ignored.)
+local function ramp(x0, y0, x1, y1, rad, s, ya, yb, cr, cg, cb, aTop, aBot)
+  if yb - ya < 0.5 then return end
+  if aTop <= 0.002 and aBot <= 0.002 then return end
+  local top, bot = ya <= y0 + 0.5, yb >= y1 - 0.5
+  local inset = (top or bot) and rad * 0.3 or 0
+  ui.DrawRectGradient(x0 + inset, top and ya + inset * 0.5 or ya, x1 - inset, bot and yb - inset * 0.5 or yb,
+    cr, cg, cb, aTop, cr, cg, cb, aBot)
 end
 
 -- (exposed for hud.lua's dialog face)
 T.Ramp = ramp
+
+-- The options tables T.Plate and T.Button hand T.Glaze, reused so a draw allocates nothing.
+local plateGlaze, buttonGlaze = {}, {}
 
 -- The lit top sheen and shaded bottom laid over a tile that paints its own picture (a hot button's icon stays
 -- visible under it). opts: gloss (white alpha at the top edge, fading out over `fade` of the height, default
@@ -269,14 +266,14 @@ function T.Plate(x0, y0, x1, y1, rad, s, base, opts)
     end
     local r, g, b, aa = lift(base, pressed and -0.42 or -0.18, a)
     ui.DrawRectFilled(x0, y0 + dy, x1, y1 + dy, r, g, b, aa, rad)
-    T.Glaze(x0, y0 + dy, x1, y1 + dy, rad, s, {
-      gloss = (pressed and 0.04 or (hovered and 0.28 or 0.24)) * k * a,
-      fade = 0.27,
-      shade = (pressed and 0.04 or 0.10) * k * a,
-      hi = (pressed and 0.06 or (hovered and 0.66 or 0.55)) * k * a,
-      hiSoft = (pressed and 0 or 0.15) * k * a,
-      lo = 0.32 * a,
-    })
+    local gl = plateGlaze
+    gl.gloss = (pressed and 0.04 or (hovered and 0.28 or 0.24)) * k * a
+    gl.fade = 0.27
+    gl.shade = (pressed and 0.04 or 0.10) * k * a
+    gl.hi = (pressed and 0.06 or (hovered and 0.66 or 0.55)) * k * a
+    gl.hiSoft = (pressed and 0 or 0.15) * k * a
+    gl.lo = 0.32 * a
+    T.Glaze(x0, y0 + dy, x1, y1 + dy, rad, s, gl)
     return dy
   end
   local fill = opts.fill or 0.05
@@ -624,12 +621,12 @@ function T.Button(id, x0, y0, x1, y1, s, label, opts)
   end
   plate(pressed and -0.45 or -0.20, 1)
   if k > 0 then
-    T.Glaze(x0, by0, x1, by1, rad, s, {
-      gloss = (pressed and 0.03 or (lit and 0.28 or 0.22)) * k * fade,
-      fade = 0.28,
-      shade = (pressed and 0.05 or 0.10) * k * fade,
-      lo = 0,
-    })
+    local gl = buttonGlaze
+    gl.gloss = (pressed and 0.03 or (lit and 0.28 or 0.22)) * k * fade
+    gl.fade = 0.28
+    gl.shade = (pressed and 0.05 or 0.10) * k * fade
+    gl.lo = 0
+    T.Glaze(x0, by0, x1, by1, rad, s, gl)
   end
   local pad = rad * 0.8
   if not pressed then

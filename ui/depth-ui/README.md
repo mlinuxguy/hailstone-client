@@ -4,7 +4,12 @@ An add-on interface for Hailstone: the built-in **Modern** interface with a more
 Panels, bars, buttons, hotbar/HUD tiles and the shared dialog window body draw soft drop shadows, lit top
 edges, a smooth gradient sheen that fades into the body, recessed tracks, a recessed chat page and input, and 1-pixel bevels.
 
-Current version: **v1.0.3** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.3
+Current version: **v1.0.4** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.4
+
+v1.0.4 is a performance pass suggested by gennro in review: each light ramp (`T.Ramp`) is now a single
+`ui.DrawRectGradient` call instead of one clipped rounded fill per slice, and the option tables `T.Plate`,
+`T.Button` and the hotbar/HUD/discipline tiles pass to `T.Glaze` are reused instead of allocated on every
+draw. The look is unchanged apart from the ramp edges being square inside the rounded corners.
 
 It is Lua-only. No C++ changes, no rebuild, and no files outside this folder are touched, so it is easy to
 try and easy to remove. Everything here is GPLv2, like the rest of Hailstone, and derived from `ui/modern`
@@ -15,9 +20,9 @@ at the **v0.7.8-beta** release, so it runs on the released client and asks for n
 
 The pack is published as a Hailstone add-on: https://github.com/mlinuxguy/hailstone-depth-ui
 
-Grab the ready-made zip from the v1.0.3 release page:
+Grab the ready-made zip from the v1.0.4 release page:
 
-**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.3** -> `depth-ui-1.0.3.zip`
+**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.4** -> `depth-ui-1.0.4.zip`
 
 (The older `depth-ui-test-1` zip on this repo is the first test drop and does not have the gradient
 restyle.)
@@ -32,12 +37,12 @@ restyle.)
 ## Install by hand
 
 1. Locate your Hailstone install folder (the one holding `hailstone.exe`).
-2. Unpack `depth-ui-1.0.3.zip` into the `ui` folder inside it, or unzip the release asset into the
+2. Unpack `depth-ui-1.0.4.zip` into the `ui` folder inside it, or unzip the release asset into the
    Hailstone **data** folder so that `<data>/ui-addons/depth-ui/ui/depth-ui/ui.ini` exists. From PowerShell
    for the manual route:
 
    ```powershell
-   Expand-Archive -Path .\depth-ui-1.0.3.zip -DestinationPath "C:\path\to\Hailstone\ui"
+   Expand-Archive -Path .\depth-ui-1.0.4.zip -DestinationPath "C:\path\to\Hailstone\ui"
    ```
 
    The resulting files must land at `<Hailstone>\ui\depth-ui\ui.ini`; if you get

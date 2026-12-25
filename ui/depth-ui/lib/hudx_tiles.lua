@@ -10,6 +10,9 @@ local T = dofile("lib/theme.lua")
 
 local tiles = {}
 
+-- The T.Plate options for a lit tile, reused so a draw allocates nothing.
+local plateOpts = {}
+
 local function fitLabel(label, width, font, s, cache)
   if not cache then return T.Fit(label, width, font) end
   if cache.label ~= label or cache.width ~= width or cache.scale ~= s then
@@ -28,8 +31,9 @@ local function tileFace(x, y, w, h, s, label, opts, enabled, on, hovered, active
     -- A raised plate in the frame colour (accent when lit, danger for a harmful action): the shadow under it and
     -- the lit top and shaded bottom come from the theme, so these tiles match the windows' buttons.
     local body = (opts.danger and C.danger) or ((on or opts.primary) and C.accent) or C.frame
-    T.Plate(x, y, x + w, y + h, rad, s, body, { colors = C, alpha = enabled and 0.96 or 0.55,
-      hovered = enabled and hovered, pressed = enabled and active })
+    plateOpts.colors, plateOpts.alpha = C, enabled and 0.96 or 0.55
+    plateOpts.hovered, plateOpts.pressed = enabled and hovered, enabled and active
+    T.Plate(x, y, x + w, y + h, rad, s, body, plateOpts)
   else
     local fill = (on and 0.24) or (opts.primary and 0.16) or (opts.danger and 0.10) or (opts.empty and 0.02 or 0.05)
     if enabled and active then fill = fill + 0.10 elseif enabled and hovered then fill = fill + 0.06 end

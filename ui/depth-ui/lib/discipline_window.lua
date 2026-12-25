@@ -9,6 +9,8 @@ local D = {
 local SMALL, TINY = T.font.small, T.font.tiny
 local MIN_HEIGHT = 30
 local NUMBER_LABELS = { "1", "2", "3", "4", "5", "6", "7", "8" }
+-- The T.Plate options for a lit tile, reused so a draw allocates nothing.
+local plateOpts = {}
 
 local function columns(w, gap, s, grid)
   if grid ~= 0 then return grid end
@@ -56,9 +58,10 @@ function D.Tile(x, y, layout, slot, name, timer, shade, hovered, held, settings,
   local k = T.DepthK() or 0
   if k > 0 then
     -- A raised plate: frame colour (or danger while the effect runs down), shadow under it, lit top, shaded bottom.
-    T.Plate(x, y, x + w, y + h, rad, s, shade and colors.danger or (colors.frame or T.color.frame), {
-      colors = colors, alpha = empty and 0.62 or 0.96, hovered = hovered, pressed = held and not empty,
-      fill = empty and 0.02 or 0.06 })
+    plateOpts.colors, plateOpts.alpha = colors, empty and 0.62 or 0.96
+    plateOpts.hovered, plateOpts.pressed = hovered, held and not empty
+    plateOpts.fill = empty and 0.02 or 0.06
+    T.Plate(x, y, x + w, y + h, rad, s, shade and colors.danger or (colors.frame or T.color.frame), plateOpts)
   else
     local fill = empty and 0.02 or 0.06
     if held then fill = fill + 0.10 elseif hovered then fill = fill + 0.06 end

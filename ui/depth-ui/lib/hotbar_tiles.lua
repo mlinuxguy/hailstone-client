@@ -10,6 +10,8 @@ local ids, hits = {}, {}
 local noShadow = { 0, 0, 0, 0 }
 local function depthk(v) if v < 0 then return 0 elseif v > 1 then return 1 end return v end
 local noStyles, previewPanel = {}, { radius = 5 }
+-- T.Glaze options reused per tile, so drawing a bar allocates nothing.
+local backGlaze, emptyGlaze, faceGlaze = {}, {}, {}
 local previewTiles = {}
 local COLOR_LIMIT = 128
 local colorCache, colorOrder, nextColor = {}, {}, 1
@@ -172,7 +174,8 @@ function M.tile(tile, info, bar, page, x, y, size, s, key, rangeCue, showEmpty)
         ui.DrawRectFilled(x, y, x1, y1, r, g, b, aa, radius)
       else
         ui.DrawRectFilled(x, y, x1, y1, body[1], body[2], body[3], fa, radius)
-        T.Glaze(x, y, x1, y1, radius, s, { shade = 0.22 * depthk(k), lo = 0.16 * depthk(k) })
+        backGlaze.shade, backGlaze.lo = 0.22 * depthk(k), 0.16 * depthk(k)
+        T.Glaze(x, y, x1, y1, radius, s, backGlaze)
       end
     end
   elseif background then ui.DrawRectFilled(x, y, x1, y1, inset[1], inset[2], inset[3], empty and 0.42 or 0.85, radius) end
@@ -220,9 +223,13 @@ function M.tile(tile, info, bar, page, x, y, size, s, key, rangeCue, showEmpty)
     -- The light laid over the face: a soft sheen fading down from the top edge, a gentle shade at the bottom,
     -- a thin bright lip and the lowest bevel line (matching T.Plate's raised tiles and the reference buttons).
     local cap = depthk(k)
-    local set = empty
-      and { gloss = 0.05 * cap, fade = 0.25, shade = 0.06 * cap, hi = 0.10 * cap, hiSoft = 0.04 * cap, lo = 0.18 * cap }
-      or { gloss = 0.22 * cap, fade = 0.27, shade = 0.10 * cap, hi = 0.55 * cap, hiSoft = 0.15 * cap, lo = 0.34 * cap }
+    local set = empty and emptyGlaze or faceGlaze
+    set.gloss = (empty and 0.05 or 0.22) * cap
+    set.fade = empty and 0.25 or 0.27
+    set.shade = (empty and 0.06 or 0.10) * cap
+    set.hi = (empty and 0.10 or 0.55) * cap
+    set.hiSoft = (empty and 0.04 or 0.15) * cap
+    set.lo = (empty and 0.18 or 0.34) * cap
     T.Glaze(x, y, x1, y1, radius, s, set)
   end
   if bar.borders then
