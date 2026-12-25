@@ -1,10 +1,17 @@
 {
   "name": "hailstone-tlo",
   "displayName": "Hailstone TLO",
-  "description": "Completes Hailstone's top-level objects (${Me.Level}, ${Target.Name}, ...) inside string literals in Python scripts and Hailstone scripts.",
-  "version": "0.2.0",
+  "description": "Completes Hailstone's top-level objects (${Me.Level}, ${Target.Name}, ...) inside string literals in Python, Lua and Hailstone scripts.",
+  "version": "0.2.1",
   "license": "MIT",
   "publisher": "hailstone",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mlinuxguy/hailstone-tlo-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mlinuxguy/hailstone-tlo-vscode/issues"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -29,6 +36,7 @@
   },
   "activationEvents": [
     "onLanguage:python",
+    "onLanguage:lua",
     "onLanguage:hailstonescript"
   ],
   "contributes": {
@@ -75,7 +83,6 @@
     }
   },
   "scripts": {
-    "test": "node --test test/tlo.test.js",
-    "gen": "python ../gen_tlo_catalog.py"
+    "test": "node --test test/tlo.test.js"
   }
 }

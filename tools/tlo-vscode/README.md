@@ -1,132 +1,149 @@
-# Hailstone TLO — VS Code completion for `${...}` top-level objects
+# Hailstone TLO for VS Code
 
-VS Code extension that completes Hailstone top-level object paths inside
-strings in Python scripts and Hailstone scripts:
+VS Code completion and hover documentation for Hailstone top-level objects
+(TLOs) inside `${...}` strings, for Python scripts, Lua scripts (`mq.parse`
+or `${...}` in strings) and Hailstone scripts (`.mac`, `.hscript`).
 
-    mq.parse("${Me.Level}")                   # Level, Levitate, ...
-    mq.parse("${Target.Buff[1].}")            # Spell, Duration, ... (buff inherits spell)
-    mq.parse("${Me.Inventory[head].Item.}")   # Name, ID, ...
-
-Tab completes; hovering a finished path shows the result type.
-
-## Layout
-
-This folder is the extension source inside the client repository. The
-catalogue generator lives beside the other `tools/gen_*.py` scripts.
-
-| Piece | File | Role |
-| --- | --- | --- |
-| Catalogue generator | `../gen_tlo_catalog.py` | Parses `docs/scripting-reference.md` into `data/tlo.json` (roots, types, inheritance, member result types, docs) and cross-checks `src/mq/tlo_game.cpp`. |
-| Catalogue data | `data/tlo.json` | 48 roots, 55 types, ~827 members. Static, versioned, no client needed at edit time. |
-| Pure logic | `lib/tlo.js` | `${` context scan, chain/index parsing, case-insensitive root lookup, member resolution, completion, hover text and server-policy parsing. No `vscode` import → unit-testable with plain Node. |
-| Extension host | `extension.js` | CompletionItem/Hover providers for `python` and `hailstonescript`; optional registry dump and server policy. |
-| Syntax | `syntaxes/hailstonescript.tmLanguage.json` | Minimal grammar for `.mac`/`.hscript`: `#` comments, strings, `${...}` with nested indices, numbers. |
-| Tests | `test/tlo.test.js` | `node --test` — 8 tests over the real `data/tlo.json`, registry merge and policy filtering. |
-
-## Commands
-
-Run from the client repository root:
-
-```sh
-python3 tools/gen_tlo_catalog.py              # regenerate tools/tlo-vscode/data/tlo.json
-python3 tools/gen_tlo_catalog.py --check      # CI check: catalogue matches docs and tlo_game.cpp
-sh tools/checks.sh tlo                        # same check as CI
-cd tools/tlo-vscode
-node --test test/tlo.test.js                  # unit tests
-npm run gen                                   # regenerate via package.json script
-npx @vscode/vsce package --allow-missing-repository --skip-license
-code --install-extension hailstone-tlo-0.2.0.vsix --force
+```python
+mq.parse("${Me.Level}")                   # completes Level, Levitate, ...
+mq.parse("${Target.Buff[1].}")            # completes Spell, Duration, ... (buffs inherit spell)
+mq.parse("${Me.Inventory[head].Item.}")   # completes Name, ID, ... (item chains)
 ```
 
-`tools/checks.sh` and the `tlo` job of `.github/workflows/ci.yml` run
-`gen_tlo_catalog.py --check`, so a documentation or `add_tlo` change that
-leaves the catalogue stale fails CI.
+```lua
+local level = mq.parse("${Me.Level}")     -- completes Level, Levitate, ...
+local buff = mq.parse("${Target.Buff[1].Duration}")
+```
 
-## Registry dump (exact, runtime) and add-on TLOs
+The extension bundles a static catalogue generated from the Hailstone
+documentation, so it works offline and does not need a running client.
 
-`member_types` in the client is filled lazily by the generic lookup path, so
-the generated catalogue uses the docs as its static source. To get an exact
-dump of what the client registers (including members with their declared
-result types and TLOs added by plugins at load time), build the `tlodump`
-target and run it:
+## What it does
+
+- **Completion** — type `${` inside a string (or press `Ctrl+Space` inside an
+  existing `${...}` path), then `Tab` to complete roots, members, nested
+  indices and inherited members. Matching is case-insensitive, like TLOs
+  themselves.
+- **Hover** — hover a completed path such as `${Me.Level}` or
+  `${Target.Buff[1].Duration}` to see its result type and documentation.
+- **Hailstone script highlighting** — registers `.mac` and `.hscript` with a
+  minimal grammar for `#` comments, strings, `${...}` and numbers.
+- **Optional runtime registry dump** — point `hailstoneTlo.registryDump` at
+  `tlodump --out FILE` output to merge exact result types, members and
+  load-time add-on TLOs that are not in the static docs catalogue.
+- **Optional server TLO policy** — point `hailstoneTlo.serverConfig` at a
+  Hailstone server `.cfg` to hide roots blocked by its `[tlos]` section.
+- Works in VS Code Restricted Mode (it only reads bundled data, the current
+  document and any configured local files).
+
+Example: `${Me.Inventory[head].Item.Name}`, `${Window[Chat].Open}`,
+`${Target.Buff[1].Duration}`, `${FindItem[item].ID}`.
+
+## Install
+
+Requires VS Code 1.85 or newer. No Marketplace account or publishing is
+needed.
+
+1. Download the latest `.vsix` from the
+   [Releases page](https://github.com/mlinuxguy/hailstone-tlo-vscode/releases).
+2. Install it with either:
+   - **VS Code UI:** Extensions view → `...` menu → **Install from VSIX...** →
+     select `hailstone-tlo-0.2.1.vsix`.
+   - **Command line:**
+     ```sh
+     code --install-extension hailstone-tlo-0.2.1.vsix --force
+     ```
+     On Windows, `code` is usually
+     `%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd`.
+3. Run **Developer: Reload Window** if the extension was already open.
+
+> The extension is not signed by the Marketplace. VS Code may ask you to
+> confirm installing an extension from a VSIX; accept it. To update, install
+> the newer `.vsix` with `--force` and reload the window.
+
+### Install from source without packaging
+
+Clone this repository, then either run `npm test` and package it with
+`npx @vscode/vsce package --allow-missing-repository --skip-license`, or copy
+the folder to `%USERPROFILE%\.vscode\extensions\hailstone.hailstone-tlo-0.2.1\`
+and reload VS Code.
+
+## Usage
+
+- Open a Python file (`.py`), Lua file (`.lua`) or Hailstone script (`.mac`,
+  `.hscript`).
+- Type `mq.parse("${` (or any string containing `${`) and start typing a TLO
+  name. Suggestions appear as you type; `Tab` accepts.
+- Or press `Ctrl+Space` inside an existing `${...}` path to list the available
+  roots.
+- Hover a finished `${...}` path to see what it yields.
+
+If Tab inserts a tab instead:
+
+1. Check that **Hailstone TLO** is enabled in the Extensions view (not
+   "Disabled in Restricted Mode" or "Disabled in Workspace").
+2. Press `Ctrl+Space` explicitly inside `${...}` — VS Code does not always
+   open suggestions on typing inside a string literal.
+3. Run **Developer: Reload Window** after installing or upgrading.
+
+## Settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `hailstoneTlo.dataPath` | `""` | Path to a `tlo.json` catalogue to use instead of the bundled one. |
+| `hailstoneTlo.registryDump` | `""` | Path to a JSON dump from `tlodump --out FILE`; merged over the bundled catalogue at runtime. |
+| `hailstoneTlo.serverConfig` | `""` | Path to a Hailstone server `.cfg`; its `[tlos]` section filters completion. |
+
+`[tlos]` follows the client's `TloRules`:
+
+- `default = allow | deny`
+- `allow = Me, Target, ...`
+- `block = ...`
+- `addon_allow = owner/repo:TLO, ...` (modelled by the policy API; generic
+  editor completion has no verified add-on identity, so it applies the base
+  rules only).
+
+Blocked roots are hidden from completion. The server config file is re-read
+when its modification time changes.
+
+## Development
 
 ```sh
-sh tools/checks.sh tlo                          # no client build needed for the static check
-# Windows MSVC build of the dump tool (needs glslang on PATH):
+node --test test/tlo.test.js
+npx @vscode/vsce package --allow-missing-repository --skip-license
+```
+
+The extension logic is in `lib/tlo.js` (no `vscode` import, so it is unit
+testable). `extension.js` wires completion and hover providers. `data/tlo.json`
+is the bundled catalogue.
+
+### Updating the catalogue
+
+The catalogue is maintained in the Hailstone client repository:
+
+```sh
+# in a hailstone-client checkout
+python3 tools/gen_tlo_catalog.py
+# copies tools/tlo-vscode/data/tlo.json into this repository
+```
+
+The generator reads `docs/scripting-reference.md` and cross-checks the roots
+registered in `src/mq/tlo_game.cpp`. To dump the live client registry for
+comparison or for `hailstoneTlo.registryDump`:
+
+```sh
 cmake --build build --config RelWithDebInfo --target tlodump
 ./build/RelWithDebInfo/tlodump.exe --out C:/path/to/tlo_registry.json
 python3 tools/gen_tlo_catalog.py --dump C:/path/to/tlo_registry.json --check
 ```
 
-Point the `hailstoneTlo.registryDump` setting at the resulting JSON to merge
-it over the bundled catalogue at runtime: new members/result types are
-added and add-on roots are appended (labelled in their doc text). The base
-`data/tlo.json` is never modified.
+## Relationship to Hailstone
 
-`--dump ... --check` reports two kinds of differences: disagreements between
-the docs and the runtime registry (same member with different result type,
-root missing or extra) fail the check, while documented asymmetries (runtime
-type names, doc-only prose types, registry-only members the docs omit) are
-printed as notes.
+This repository is the standalone distribution of the extension that also
+lives at `tools/tlo-vscode` in
+[mlinuxguy/hailstone-client](https://github.com/mlinuxguy/hailstone-client),
+where the catalogue generator and CI sync check are kept.
 
-## Server TLO policy (`[tlos]`)
+## License
 
-Set `hailstoneTlo.serverConfig` to a Hailstone server `.cfg`. The extension
-reads its `[tlos]` section using the same rules as `TloRules` in
-`src/plugin/policy.h/.cpp`:
-
-- `default = allow | deny`
-- `allow = Me, Target, ...`
-- `block = ...`
-- `addon_allow = owner/repo:TLO, ...`
-
-Roots the server blocks are removed from completion. Blocked roots win over
-`allow` (with `default = allow`), and `addon_allow` only applies in the
-`Policy.allows(name, addon)` API; editor completion has no verified add-on
-identity, so it filters with the base rules. The policy file is re-read when
-its mtime changes.
-
-## Regenerating after client changes
-
-```sh
-python3 tools/gen_tlo_catalog.py \
-  --docs docs/scripting-reference.md \
-  --out tools/tlo-vscode/data/tlo.json
-```
-
-## Known gaps
-
-- HSPython's `mq` module today exposes `parse`/`parse_tlo` as string helpers
-  only — there is no `mq.TLO` object. The extension completes the string
-  paths those helpers accept; if a real `mq.TLO.Me.Level` API is added later,
-  the same catalogue can emit `.pyi` stubs for Pylance instead.
-- The dump tool is a developer build target, not shipped with the client and
-  not run in CI (CI has no compiler). The static docs/code check is.
-- `docs/scripting-reference.md` shares one row across several untyped names
-  ("`Name`, `Level`, ... | | from the player's profile"); the generator merges
-  those notes without overwriting the typed row.
-
-## Publishing
-
-The extension is currently installed locally from a `.vsix` only. To publish:
-
-- **Private `.vsix`**: send `hailstone-tlo-0.2.0.vsix`; the recipient runs
-  `code --install-extension hailstone-tlo-0.2.0.vsix --force`.
-- **Folder extension** (no packaging): copy this folder into
-  `%USERPROFILE%\.vscode\extensions\hailstone.hailstone-tlo-0.2.0\` and
-  reload VS Code.
-- **Marketplace**: requires a publisher account and `vsce publish`; not done
-  yet.
-
-## If Tab inserts a tab instead of completing
-
-The extension declares `capabilities.untrustedWorkspaces.supported`, so it also
-runs when a folder is open in VS Code's Restricted Mode. Older 0.1.0 builds did
-not and were silently left disabled there. If completion still does not pop up:
-
-1. Confirm the Extensions view shows *Hailstone TLO* enabled (not "Disabled in
-   Restricted Mode" / "Disabled in Workspace").
-2. Put the cursor after `${` (it should pop as soon as `{` is typed) or press
-   `Ctrl+Space`; suggestions inside string literals do not open on plain typing
-   by default in VS Code.
-3. Run `Developer: Reload Window` after installing or upgrading the `.vsix`.
+MIT
