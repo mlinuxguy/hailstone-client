@@ -1,8 +1,10 @@
-# Depth UI (test pack)
+# Depth UI
 
-Depth UI is a copy of the built-in **Modern** interface with a more three-dimensional look: panels, bars,
-buttons, hotbar/HUD tiles and the shared dialog window body draw soft drop shadows, lit top edges, gloss
-bands, recessed tracks and 1-pixel bevels.
+An add-on interface for Hailstone: the built-in **Modern** interface with a more three-dimensional look.
+Panels, bars, buttons, hotbar/HUD tiles and the shared dialog window body draw soft drop shadows, lit top
+edges, a smooth gradient sheen that fades into the body, recessed tracks and 1-pixel bevels.
+
+Current version: **v1.0.1** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.1
 
 It is Lua-only. No C++ changes, no rebuild, and no files outside this folder are touched, so it is easy to
 try and easy to remove. Everything here is GPLv2, like the rest of Hailstone, and derived from `ui/modern`
@@ -10,28 +12,37 @@ at the current `main`.
 
 ## Download
 
-Grab the ready-made zip from the release page:
+The pack is published as a Hailstone add-on: https://github.com/mlinuxguy/hailstone-depth-ui
 
-**https://github.com/mlinuxguy/hailstone-client/releases/tag/depth-ui-test-1** -> `depth-ui.zip`
+Grab the ready-made zip from the v1.0.1 release page:
 
-The zip contains a single `depth-ui` folder. Unpack it straight into your Hailstone `ui` folder (see
-below).
+**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.1** -> `depth-ui-1.0.1.zip`
 
-## Install
+(The older `depth-ui-test-1` zip on this repo is the first test drop and does not have the gradient
+restyle.)
+
+## Install as an add-on (recommended)
+
+1. Start Hailstone and open the **Add-ons** screen from the login screen.
+2. Paste **https://github.com/mlinuxguy/hailstone-depth-ui** into the link box and press **Install**.
+   (It also appears in the add-on store list.)
+3. Log in and pick **Depth UI** under **Interface** (Manage Profiles -> User Interface in Modern).
+
+## Install by hand
 
 1. Locate your Hailstone install folder (the one holding `hailstone.exe`).
-2. Unpack `depth-ui.zip` into the `ui` folder inside it. Right-click -> Extract All and point the
-   destination at `<Hailstone>\ui`, or from PowerShell:
+2. Unpack `depth-ui-1.0.1.zip` into the `ui` folder inside it, or unzip the release asset into the
+   Hailstone **data** folder so that `<data>/ui-addons/depth-ui/ui/depth-ui/ui.ini` exists. From PowerShell
+   for the manual route:
 
    ```powershell
-   Expand-Archive -Path .\depth-ui.zip -DestinationPath "C:\path\to\Hailstone\ui"
+   Expand-Archive -Path .\depth-ui-1.0.1.zip -DestinationPath "C:\path\to\Hailstone\ui"
    ```
 
    The resulting files must land at `<Hailstone>\ui\depth-ui\ui.ini`; if you get
    `<Hailstone>\ui\depth-ui\depth-ui\ui.ini`, move the inner folder up one level.
 
-   (You can also copy the whole `depth-ui` folder from this repo into `<Hailstone>\ui\` instead of using
-   the zip.) You end up with:
+   (You can also copy the whole `depth-ui` folder from this repo into `<Hailstone>\ui\`.) You end up with:
 
    ```
    <Hailstone>/ui/depth-ui/ui.ini
@@ -44,19 +55,23 @@ below).
 ## Select
 
 1. Start Hailstone and log in.
-2. Open **Manage Profiles -> User Interface** and pick **Depth UI**.
+2. Open **Interface** and pick **Depth UI** (Manage Profiles -> User Interface in Modern).
 3. The interface reloads. If something still looks like old Modern, relog or reopen the windows.
 
 ## What to look at
 
-- **Group, Self, Target and the other HUD panels:** drop shadows under the panel, a gloss band along the
-  top, lit/dark hairlines on the edges, recessed health/power bars with an inner shadow.
-- **Hotbuttons / hotbar slots:** filled tiles are raised plates with a shadow, lit top half and gloss; empty
-  slots read as sunken insets; hover brightens the rim and pressing sinks the tile a pixel.
+- **Group, Self, Target and the other HUD panels:** drop shadows under the panel, a gradient sheen fading
+  from the top edge into the body, lit/dark hairlines on the edges, recessed health/power bars with an
+  inner shadow.
+- **Hotbuttons / hotbar slots:** filled tiles are raised plates with a lighter slate body, a soft top
+  sheen that fades out over the top quarter, a gentle bottom shade and a double top lip; empty slots read
+  as sunken insets; hover brightens the rim and pressing sinks the tile a pixel.
 - **Actions window and Discipline Window tiles:** the same raised plates, accent-coloured when lit, danger
   coloured when harmful or running down.
-- **Dialog windows (Actions, Discipline, bags, ...):** the window body is opaque with a gloss band up top,
-  a shaded band at the bottom and bright/dark edge lines.
+- **Dialog windows (Actions, Discipline, bags, ...):** the window body is opaque with a soft sheen fading
+  from the top, a shaded fade at the bottom and bright/dark edge lines.
+- **Buttons and bar fills:** a faded gloss sheen across the top, a bevel line near the bottom and a double
+  top lip instead of a hard band.
 - Stock ImGui controls (checkboxes, sliders, text fields, dropdowns, scrollbars) keep ImGui's own flat
   look; only buttons and frames pick up the pack's colours and border.
 
@@ -73,19 +88,20 @@ Edit the default in `lib/theme.lua` (`depth_ui_params = depth_ui_params or { k =
 
 ## Remove
 
-Pick **Modern** (or install a copy of the stock pack), then delete the `ui/depth-ui` folder. Nothing else
-was modified.
+Open **Add-ons**, choose Depth UI and **Remove**, or pick **Modern** and delete the `ui/depth-ui` folder.
+Nothing else was modified.
 
 ## Files changed from Modern
 
 - `ui.ini` - display name `Depth UI`
-- `lib/theme.lua` - depth helpers (`lift`, `T.Lift`, `T.DepthK`, `T.Glaze`, `T.Plate`) and depth-aware
-  panel, bar, well and button painters
+- `lib/theme.lua` - depth helpers (`lift`, `ramp`, `T.Lift`, `T.Ramp`, `T.DepthK`, `T.Glaze`, `T.Plate`)
+  and depth-aware panel, bar, well and button painters; `T.Glaze` takes `fade`/`hiSoft` for the graded
+  sheen and lips
 - `lib/style.lua` - button fill colour, `FrameBorderSize`/`PopupBorderSize` 1
-- `lib/hotbar_tiles.lua` - raised hotbar tile painter
+- `lib/hotbar_tiles.lua` - raised hotbar tile painter with gradient sheen and raised/sunken states
 - `lib/hudx_tiles.lua` - HUD/action slot tiles use `T.Plate`
 - `lib/discipline_window.lua` - discipline tiles use `T.Plate`
-- `lib/hud.lua` - dialog window body backdrop, gloss/shade bands and edge lines
+- `lib/hud.lua` - dialog window body backdrop, gradient top sheen / bottom shade and edge lines
 
 ## Feedback
 
