@@ -2,9 +2,9 @@
 
 An add-on interface for Hailstone: the built-in **Modern** interface with a more three-dimensional look.
 Panels, bars, buttons, hotbar/HUD tiles and the shared dialog window body draw soft drop shadows, lit top
-edges, a smooth gradient sheen that fades into the body, recessed tracks and 1-pixel bevels.
+edges, a smooth gradient sheen that fades into the body, recessed tracks, a recessed chat page and input, and 1-pixel bevels.
 
-Current version: **v1.0.1** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.1
+Current version: **v1.0.2** — https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.2
 
 It is Lua-only. No C++ changes, no rebuild, and no files outside this folder are touched, so it is easy to
 try and easy to remove. Everything here is GPLv2, like the rest of Hailstone, and derived from `ui/modern`
@@ -14,9 +14,9 @@ at the current `main`.
 
 The pack is published as a Hailstone add-on: https://github.com/mlinuxguy/hailstone-depth-ui
 
-Grab the ready-made zip from the v1.0.1 release page:
+Grab the ready-made zip from the v1.0.2 release page:
 
-**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.1** -> `depth-ui-1.0.1.zip`
+**https://github.com/mlinuxguy/hailstone-depth-ui/releases/tag/v1.0.2** -> `depth-ui-1.0.2.zip`
 
 (The older `depth-ui-test-1` zip on this repo is the first test drop and does not have the gradient
 restyle.)
@@ -31,12 +31,12 @@ restyle.)
 ## Install by hand
 
 1. Locate your Hailstone install folder (the one holding `hailstone.exe`).
-2. Unpack `depth-ui-1.0.1.zip` into the `ui` folder inside it, or unzip the release asset into the
+2. Unpack `depth-ui-1.0.2.zip` into the `ui` folder inside it, or unzip the release asset into the
    Hailstone **data** folder so that `<data>/ui-addons/depth-ui/ui/depth-ui/ui.ini` exists. From PowerShell
    for the manual route:
 
    ```powershell
-   Expand-Archive -Path .\depth-ui-1.0.1.zip -DestinationPath "C:\path\to\Hailstone\ui"
+   Expand-Archive -Path .\depth-ui-1.0.2.zip -DestinationPath "C:\path\to\Hailstone\ui"
    ```
 
    The resulting files must land at `<Hailstone>\ui\depth-ui\ui.ini`; if you get
@@ -70,6 +70,9 @@ restyle.)
   coloured when harmful or running down.
 - **Dialog windows (Actions, Discipline, bags, ...):** the window body is opaque with a soft sheen fading
   from the top, a shaded fade at the bottom and bright/dark edge lines.
+- **Chat window:** the message page and the "Click to chat here" input are sunken wells: a darker body, an
+  inner shadow falling from the top edge, a touch of light on the lower inside wall and inverted bevels
+  (dark line inside the top, lit line inside the bottom).
 - **Buttons and bar fills:** a faded gloss sheen across the top, a bevel line near the bottom and a double
   top lip instead of a hard band.
 - Stock ImGui controls (checkboxes, sliders, text fields, dropdowns, scrollbars) keep ImGui's own flat
@@ -94,7 +97,7 @@ Nothing else was modified.
 ## Files changed from Modern
 
 - `ui.ini` - display name `Depth UI`
-- `lib/theme.lua` - depth helpers (`lift`, `ramp`, `T.Lift`, `T.Ramp`, `T.DepthK`, `T.Glaze`, `T.Plate`)
+- `lib/theme.lua` - depth helpers (`lift`, `ramp`, `T.Lift`, `T.Ramp`, `T.DepthK`, `T.Glaze`, `T.Plate`, `T.Well`)
   and depth-aware panel, bar, well and button painters; `T.Glaze` takes `fade`/`hiSoft` for the graded
   sheen and lips
 - `lib/style.lua` - button fill colour, `FrameBorderSize`/`PopupBorderSize` 1
@@ -102,6 +105,7 @@ Nothing else was modified.
 - `lib/hudx_tiles.lua` - HUD/action slot tiles use `T.Plate`
 - `lib/discipline_window.lua` - discipline tiles use `T.Plate`
 - `lib/hud.lua` - dialog window body backdrop, gradient top sheen / bottom shade and edge lines
+- `chat.lua` - the chat message page and input field drawn as recessed wells (`T.Well`)
 
 ## Feedback
 
