@@ -8,10 +8,30 @@ It is Lua-only. No C++ changes, no rebuild, and no files outside this folder are
 try and easy to remove. Everything here is GPLv2, like the rest of Hailstone, and derived from `ui/modern`
 at the current `main`.
 
+## Download
+
+Grab the ready-made zip from the release page:
+
+**https://github.com/mlinuxguy/hailstone-client/releases/tag/depth-ui-test-1** -> `depth-ui.zip`
+
+The zip contains a single `depth-ui` folder. Unpack it straight into your Hailstone `ui` folder (see
+below).
+
 ## Install
 
 1. Locate your Hailstone install folder (the one holding `hailstone.exe`).
-2. Copy the whole `depth-ui` folder into its `ui` folder, so you end up with:
+2. Unpack `depth-ui.zip` into the `ui` folder inside it. Right-click -> Extract All and point the
+   destination at `<Hailstone>\ui`, or from PowerShell:
+
+   ```powershell
+   Expand-Archive -Path .\depth-ui.zip -DestinationPath "C:\path\to\Hailstone\ui"
+   ```
+
+   The resulting files must land at `<Hailstone>\ui\depth-ui\ui.ini`; if you get
+   `<Hailstone>\ui\depth-ui\depth-ui\ui.ini`, move the inner folder up one level.
+
+   (You can also copy the whole `depth-ui` folder from this repo into `<Hailstone>\ui\` instead of using
+   the zip.) You end up with:
 
    ```
    <Hailstone>/ui/depth-ui/ui.ini
