@@ -1222,14 +1222,11 @@ function hud.Dialog(screen, title, opts, body)
         -- dark bottom hairline, so every dialog (Actions, Discipline, bags, ...) matches the HUD panels.
         local c0 = (colors or T.color)
         local cap = dk > 1 and 1 or dk
-        ui.PushClipRect(wx, wy, wx + ww, wy + math.min(wh * 0.5, 18 * s), true)
-        ui.DrawRectFilled(wx, wy, wx + ww, wy + wh, 1, 1, 1, 0.055 * cap * alpha, 8)
-        ui.PopClipRect()
-        ui.PushClipRect(wx, wy + wh * 0.86, wx + ww, wy + wh, true)
-        ui.DrawRectFilled(wx, wy, wx + ww, wy + wh, 0, 0, 0, 0.16 * cap * alpha, 8)
-        ui.PopClipRect()
+        T.Ramp(wx, wy, wx + ww, wy + wh, 8, s, wy, wy + math.min(wh * 0.5, 40 * s), 1, 1, 1, 0.22 * cap * alpha, 0, 10)
+        T.Ramp(wx, wy, wx + ww, wy + wh, 8, s, wy + wh * 0.82, wy + wh, 0, 0, 0, 0, 0.14 * cap * alpha)
         local lip = c0.ink or { 1, 1, 1 }
-        ui.DrawLine(wx + 8 * s, wy + 1 * s, wx + ww - 8 * s, wy + 1 * s, lip[1], lip[2], lip[3], 0.16 * alpha, 1)
+        ui.DrawLine(wx + 8 * s, wy + 1 * s, wx + ww - 8 * s, wy + 1 * s, lip[1], lip[2], lip[3], 0.36 * alpha, 1)
+        ui.DrawLine(wx + 8 * s, wy + 2.4 * s, wx + ww - 8 * s, wy + 2.4 * s, lip[1], lip[2], lip[3], 0.12 * alpha, 1)
         ui.DrawLine(wx + 8 * s, wy + wh - 1 * s, wx + ww - 8 * s, wy + wh - 1 * s, 0, 0, 0, 0.40 * alpha, 1)
       end
     end

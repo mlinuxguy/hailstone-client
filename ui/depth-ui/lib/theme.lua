@@ -201,31 +201,57 @@ end
 T.Lift = lift
 function T.DepthK() return DEPTH.k end
 
--- The lit top band and shaded bottom laid over a tile that paints its own picture (a hot button's icon stays
--- visible under it). opts: gloss (white, top band), shade (black, bottom band), hi (top hairline), lo (bottom
--- hairline), all 0..1. Used by T.Plate and by the hot bar's tiles.
+-- A vertical light ramp clipped to a rounded tile: `steps` slices of the rounded fill, each clipped to its own
+-- band, stepping from alpha aTop at ya to aBot at yb. ImGui's gradient fill cannot round its corners; this can,
+-- and the steps blend into a smooth fade (a hard band with a fixed edge reads as a thick painted stripe).
+local function ramp(x0, y0, x1, y1, rad, s, ya, yb, cr, cg, cb, aTop, aBot, steps)
+  local span = yb - ya
+  if span < 0.5 then return end
+  steps = steps or math.max(3, math.min(10, math.floor(span / math.max(1.5 * s, 1) + 0.5)))
+  for i = 0, steps - 1 do
+    local t0, t1 = i / steps, (i + 1) / steps
+    local a = aTop + (aBot - aTop) * (t0 + t1) * 0.5
+    if a > 0.002 then
+      ui.PushClipRect(x0, ya + span * t0, x1, ya + span * t1 + 0.5, true)
+      ui.DrawRectFilled(x0, y0, x1, y1, cr, cg, cb, a, rad)
+      ui.PopClipRect()
+    end
+  end
+end
+
+-- (exposed for hud.lua's dialog face)
+T.Ramp = ramp
+
+-- The lit top sheen and shaded bottom laid over a tile that paints its own picture (a hot button's icon stays
+-- visible under it). opts: gloss (white alpha at the top edge, fading out over `fade` of the height, default
+-- 0.27), shade (black alpha at the bottom edge, ramping up over the bottom 30%), hi (top hairline), hiSoft (a
+-- fainter second line under it, the glassy lip), lo (bottom hairline), all 0..1. Used by T.Plate and the hotbar.
 function T.Glaze(x0, y0, x1, y1, rad, s, opts)
   opts = opts or NO_OPTS
   local h = math.max(1, y1 - y0)
   local gloss, shade = opts.gloss or 0, opts.shade or 0
   if gloss > 0 then
-    ui.PushClipRect(x0, y0, x1, y0 + math.min(h * 0.38, 9 * s), true)
-    ui.DrawRectFilled(x0, y0, x1, y1, 1, 1, 1, gloss, rad)
-    ui.PopClipRect()
+    local fade = math.max(math.min(h * (opts.fade or 0.27), 64 * s), 2 * s)
+    ramp(x0, y0, x1, y1, rad, s, y0, y0 + fade, 1, 1, 1, gloss, 0)
   end
   if shade > 0 then
-    ui.PushClipRect(x0, y0 + h * 0.62, x1, y1, true)
-    ui.DrawRectFilled(x0, y0, x1, y1, 0, 0, 0, shade, rad)
-    ui.PopClipRect()
+    local band = math.max(h * 0.30, 2 * s)
+    ramp(x0, y0, x1, y1, rad, s, y1 - band, y1, 0, 0, 0, 0, shade)
   end
   local t = math.max(0.7 * s, 0.7)
-  if (opts.hi or 0) > 0 then ui.DrawLine(x0 + rad, y0 + 0.5 * s, x1 - rad, y0 + 0.5 * s, 1, 1, 1, opts.hi, t) end
+  if (opts.hi or 0) > 0 then
+    ui.DrawLine(x0 + rad, y0 + 0.5 * s, x1 - rad, y0 + 0.5 * s, 1, 1, 1, opts.hi, t)
+    if (opts.hiSoft or 0) > 0 then
+      ui.DrawLine(x0 + rad, y0 + 1.7 * s, x1 - rad, y0 + 1.7 * s, 1, 1, 1, opts.hiSoft, t)
+    end
+  end
   if (opts.lo or 0) > 0 then ui.DrawLine(x0 + rad, y1 - 0.5 * s, x1 - rad, y1 - 0.5 * s, 0, 0, 0, opts.lo, t) end
 end
 
 -- A raised plate for text tiles (the Actions window's buttons, the Discipline Window's slots): a drop shadow, a
--- shaded body lit at the top, a gloss band and bevel hairlines. base is a palette colour; opts: colors (the
--- palette to take shadow from), alpha, hovered (lights the rim), pressed (sinks a pixel and inverts the bevel).
+-- dark slate body lit by a smooth sheen at the top (no hard band), shaded at the bottom, with a bright thin lip
+-- and bevel hairlines. base is a palette colour; opts: colors (the palette to take shadow from), alpha, hovered
+-- (lightens the sheen and lip), pressed (sinks a pixel and inverts the bevel).
 -- Returns the press offset dy (0 unless pressed). With depth off (k = 0) it draws the plain fill at `fill`.
 function T.Plate(x0, y0, x1, y1, rad, s, base, opts)
   opts = opts or NO_OPTS
@@ -234,7 +260,6 @@ function T.Plate(x0, y0, x1, y1, rad, s, base, opts)
   local a = opts.alpha or 1
   local pressed, hovered = opts.pressed, opts.hovered
   local dy = (pressed and 1 or 0) * s
-  local h = math.max(1, y1 - y0)
   if k > 0 then
     local shc = c.shadow or T.color.shadow
     local sh = ((shc and shc[4]) or 0.35) * k * a
@@ -242,17 +267,15 @@ function T.Plate(x0, y0, x1, y1, rad, s, base, opts)
       ui.DrawRectFilled(x0, y0 + 2 * s, x1, y1 + 3 * s, 0, 0, 0, 0.50 * sh, rad + s)
       ui.DrawRectFilled(x0 + 0.5 * s, y0 + s, x1 - 0.5 * s, y1 + 1.6 * s, 0, 0, 0, sh, rad)
     end
-    local r, g, b, aa = lift(base, pressed and -0.50 or -0.34, a)
+    local r, g, b, aa = lift(base, pressed and -0.42 or -0.18, a)
     ui.DrawRectFilled(x0, y0 + dy, x1, y1 + dy, r, g, b, aa, rad)
-    r, g, b, aa = lift(base, pressed and -0.10 or 0.16, a)
-    ui.PushClipRect(x0, y0 + dy, x1, y0 + dy + math.min(h * 0.46, 11 * s), true)
-    ui.DrawRectFilled(x0, y0 + dy, x1, y1 + dy, r, g, b, aa, rad)
-    ui.PopClipRect()
     T.Glaze(x0, y0 + dy, x1, y1 + dy, rad, s, {
-      gloss = (pressed and 0.05 or 0.11) * k * a,
-      shade = (pressed and 0.05 or 0.13) * k * a,
-      hi = (pressed and 0.08 or (hovered and 0.34 or 0.18)) * k * a,
-      lo = 0.30 * a,
+      gloss = (pressed and 0.04 or (hovered and 0.28 or 0.24)) * k * a,
+      fade = 0.27,
+      shade = (pressed and 0.04 or 0.10) * k * a,
+      hi = (pressed and 0.06 or (hovered and 0.66 or 0.55)) * k * a,
+      hiSoft = (pressed and 0 or 0.15) * k * a,
+      lo = 0.32 * a,
     })
     return dy
   end
@@ -371,14 +394,11 @@ function T.Panel(x0, y0, x1, y1, s, opts)
   local r, g, b, pa = unpack4(C.panel, a)
   if opts.opaque then pa = 0.97 * a end
   ui.DrawRectFilled(x0, y0, x1, y1, r, g, b, pa, rad)
-  -- Gloss: the top of the plate lit by panelTop, clipped so the corners stay round, with a seam under it.
+  -- Gloss: the top of the plate lit by panelTop, fading smoothly into the panel body (no hard seam).
   local band = math.min(h * 0.42, 40 * s)
   if band > 1 and k > 0 then
     local tr, tg, tb, ta = unpack4(C.panelTop, 0.85 * a * depthClamp(k))
-    ui.PushClipRect(x0, y0, x1, y0 + band, true)
-    ui.DrawRectFilled(x0, y0, x1, y1, tr, tg, tb, ta, rad)
-    ui.PopClipRect()
-    ui.DrawLine(x0 + rad, y0 + band, x1 - rad, y0 + band, 0, 0, 0, 0.30 * k * a, 1)
+    ramp(x0, y0, x1, y1, rad, s, y0, y0 + band, tr, tg, tb, ta, 0, 12)
   end
   -- Bevel: a bright hairline inside the top edge, a dark one inside the bottom edge.
   ui.DrawLine(x0 + rad, y0 + 1.2 * s, x1 - rad, y0 + 1.2 * s, ink[1], ink[2], ink[3], 0.32 * k * a, 1)
@@ -464,18 +484,15 @@ function T.Bar(key, x0, y0, x1, y1, s, fraction, color, opts)
       local fx = x0 + math.max(w * v, math.min(rad * 2, w))
       local r, g, b = color[1], color[2], color[3]
       local pad = math.min(1 * s, h * 0.2)
-      -- The fill sits inside the track: shaded lower body, lit upper body, gloss band across the top, a dark
-      -- bevel line along its bottom edge (depth).
-      ui.DrawRectFilled(x0 + pad, y0 + pad, fx - pad, y1 - pad, r * 0.60, g * 0.60, b * 0.60, fa, rad)
+      -- The fill sits inside the track: a shaded body, a soft sheen fading down from the top (not a hard band),
+      -- a dark bevel line along its bottom edge (depth).
+      ui.DrawRectFilled(x0 + pad, y0 + pad, fx - pad, y1 - pad, r * 0.72, g * 0.72, b * 0.72, fa, rad)
       if fx - x0 > 2 * pad then
-        ui.PushClipRect(x0, y0, fx, y0 + h * 0.60, true)
-        ui.DrawRectFilled(x0 + pad, y0 + pad, fx - pad, y1, r, g, b, fa, rad)
         if k > 0 then
-          ui.PushClipRect(x0 + pad, y0 + pad, fx, y0 + math.max(h * 0.34, 1), true)
-          ui.DrawRectFilled(x0 + pad, y0 + pad, fx - pad, y1, 1, 1, 1, 0.26 * fa * depthClamp(k), rad)
-          ui.PopClipRect()
+          local fy0, fy1 = y0 + pad, y1 - pad
+          ramp(x0 + pad, fy0, fx - pad, fy1, rad, s, fy0, fy0 + math.max((fy1 - fy0) * 0.55, 2 * s),
+            1, 1, 1, 0.30 * fa * depthClamp(k), 0)
         end
-        ui.PopClipRect()
         ui.DrawLine(x0 + rad, y1 - 1.6 * s, fx - rad, y1 - 1.6 * s, 0, 0, 0, 0.42 * k * fa, 1)
       end
     end
@@ -567,18 +584,19 @@ function T.Button(id, x0, y0, x1, y1, s, label, opts)
     local r, g, b, aa = lift(base, t, a * fade)
     ui.DrawRectFilled(x0, by0, x1, by1, r, g, b, aa, rad)
   end
-  plate(pressed and -0.55 or -0.42, 1)
-  ui.PushClipRect(x0, by0, x1, by0 + h * 0.56, true)
-  plate((lit and 0.10 or 0) - (pressed and 0.30 or 0), 1)
-  if k > 0 and not pressed then
-    ui.PushClipRect(x0, by0, x1, by0 + math.max(h * 0.34, 1), true)
-    ui.DrawRectFilled(x0, by0, x1, by1, 1, 1, 1, 0.20 * k * fade, rad)
-    ui.PopClipRect()
+  plate(pressed and -0.45 or -0.20, 1)
+  if k > 0 then
+    T.Glaze(x0, by0, x1, by1, rad, s, {
+      gloss = (pressed and 0.03 or (lit and 0.28 or 0.22)) * k * fade,
+      fade = 0.28,
+      shade = (pressed and 0.05 or 0.10) * k * fade,
+      lo = 0,
+    })
   end
-  ui.PopClipRect()
   local pad = rad * 0.8
   if not pressed then
-    ui.DrawLine(x0 + pad, by0 + 1.2 * s, x1 - pad, by0 + 1.2 * s, ink[1], ink[2], ink[3], (enabled and 0.34 or 0.12) * k, 1)
+    ui.DrawLine(x0 + pad, by0 + 1.2 * s, x1 - pad, by0 + 1.2 * s, ink[1], ink[2], ink[3], (enabled and 0.52 or 0.14) * k, 1)
+    ui.DrawLine(x0 + pad, by0 + 2.4 * s, x1 - pad, by0 + 2.4 * s, ink[1], ink[2], ink[3], (enabled and 0.15 or 0) * k, 1)
     ui.DrawLine(x0 + pad, by1 - 1.2 * s, x1 - pad, by1 - 1.2 * s, 0, 0, 0, 0.50 * k, 1)
   else
     ui.PushClipRect(x0, by0, x1, by0 + h * 0.45, true)

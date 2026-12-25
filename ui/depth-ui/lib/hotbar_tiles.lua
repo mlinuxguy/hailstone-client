@@ -168,17 +168,11 @@ function M.tile(tile, info, bar, page, x, y, size, s, key, rangeCue, showEmpty)
       local body = empty and inset or C.frame
       local fa = empty and 0.55 or 0.96
       if not empty then
-        local r, g, b, aa = T.Lift(body, -0.34, fa)
+        local r, g, b, aa = T.Lift(body, -0.18, fa)
         ui.DrawRectFilled(x, y, x1, y1, r, g, b, aa, radius)
-        r, g, b, aa = T.Lift(body, 0.16, fa)
-        ui.PushClipRect(x, y, x1, y + math.min(size * 0.46, 11 * s), true)
-        ui.DrawRectFilled(x, y, x1, y1, r, g, b, aa, radius)
-        ui.PopClipRect()
       else
         ui.DrawRectFilled(x, y, x1, y1, body[1], body[2], body[3], fa, radius)
-        ui.PushClipRect(x, y, x1, y + size * 0.40, true)
-        ui.DrawRectFilled(x, y, x1, y1, 0, 0, 0, 0.22 * depthk(k), radius)
-        ui.PopClipRect()
+        T.Glaze(x, y, x1, y1, radius, s, { shade = 0.22 * depthk(k), lo = 0.16 * depthk(k) })
       end
     end
   elseif background then ui.DrawRectFilled(x, y, x1, y1, inset[1], inset[2], inset[3], empty and 0.42 or 0.85, radius) end
@@ -223,11 +217,13 @@ function M.tile(tile, info, bar, page, x, y, size, s, key, rangeCue, showEmpty)
     styledText(keyLegend(key), x, y, size, s, styles["Key labels"], C.faint, "Top right", tint)
   end
   if k > 0 then
-    -- The light laid over the face: a gloss band up top, a dark band at the bottom and the two bevel hairlines.
+    -- The light laid over the face: a soft sheen fading down from the top edge, a gentle shade at the bottom,
+    -- a thin bright lip and the lowest bevel line (matching T.Plate's raised tiles and the reference buttons).
     local cap = depthk(k)
-    T.Glaze(x, y, x1, y1, radius, s, empty
-      and { gloss = 0.05 * cap, shade = 0.06 * cap, hi = 0.05 * cap, lo = 0.16 * cap }
-      or { gloss = 0.13 * cap, shade = 0.16 * cap, hi = 0.24 * cap, lo = 0.38 * cap })
+    local set = empty
+      and { gloss = 0.05 * cap, fade = 0.25, shade = 0.06 * cap, hi = 0.10 * cap, hiSoft = 0.04 * cap, lo = 0.18 * cap }
+      or { gloss = 0.22 * cap, fade = 0.27, shade = 0.10 * cap, hi = 0.55 * cap, hiSoft = 0.15 * cap, lo = 0.34 * cap }
+    T.Glaze(x, y, x1, y1, radius, s, set)
   end
   if bar.borders then
     ui.DrawRect(x + 0.5, y + 0.5, x1 - 0.5, y1 - 0.5, C.frameBorder[1], C.frameBorder[2], C.frameBorder[3],
