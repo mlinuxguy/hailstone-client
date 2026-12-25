@@ -418,6 +418,44 @@ function T.Panel(x0, y0, x1, y1, s, opts)
   end
 end
 
+-- A sunken box: the chat's page and its input, and any field that should read as cut into the panel rather than
+-- sitting on it. The opposite lighting to T.Panel/T.Plate: the body is a shade darker than the panel, a black
+-- inner shadow falls from the top edge down the back wall (a second, tighter pass right under the lip), the lower
+-- inside wall catches light, the bevels are inverted (dark hairline inside the top, lit one inside the bottom) and
+-- a faint lit line hugs the bottom edge outside the opening. base is a palette colour; opts: alpha.
+-- With depth off (k = 0) it draws the plain fill.
+function T.Well(x0, y0, x1, y1, rad, s, base, opts)
+  opts = opts or NO_OPTS
+  local k = depthClamp(DEPTH.k)
+  local a = opts.alpha or 1
+  local h = y1 - y0
+  if k <= 0 or h < 3 then
+    local r, g, b, ba = unpack4(base, a)
+    ui.DrawRectFilled(x0, y0, x1, y1, r, g, b, ba, rad)
+    return
+  end
+  -- Body: the palette colour sunk a shade below the panel around it.
+  local br, bg, bb, ba = lift(base, -0.32 * k, a)
+  ui.DrawRectFilled(x0, y0, x1, y1, br, bg, bb, ba, rad)
+  -- Inner shadow from the top edge, fading down the back wall; then a tighter pass tucked under the lip.
+  local kh = math.max(math.min(h * 0.50, 30 * s), 2 * s)
+  ramp(x0, y0, x1, y1, rad, s, y0, y0 + kh, 0, 0, 0, 0.55 * k * a, 0, 12)
+  ramp(x0, y0, x1, y1, rad, s, y0, y0 + math.max(math.min(h * 0.16, 8 * s), 1.5 * s), 0, 0, 0, 0.28 * k * a, 0, 6)
+  -- Light catching the lower inside wall.
+  local lb = math.max(math.min(h * 0.28, 14 * s), 2 * s)
+  ramp(x0, y0, x1, y1, rad, s, y1 - lb, y1, 1, 1, 1, 0, 0.09 * k * a, 10)
+  -- Inverted bevels: dark hairline (and a fainter echo) inside the top edge, lit one inside the bottom edge.
+  local t = math.max(0.7 * s, 0.7)
+  ui.DrawLine(x0 + rad, y0 + 1.0 * s, x1 - rad, y0 + 1.0 * s, 0, 0, 0, 0.65 * k * a, t)
+  ui.DrawLine(x0 + rad, y0 + 2.2 * s, x1 - rad, y0 + 2.2 * s, 0, 0, 0, 0.26 * k * a, t)
+  ui.DrawLine(x0 + rad, y1 - 1.0 * s, x1 - rad, y1 - 1.0 * s, 1, 1, 1, 0.16 * k * a, t)
+  -- Outer lip: the panel's edge below the opening catches a faint light; the keyline holds the shape.
+  ui.DrawLine(x0 + rad, y1 + 0.8 * s, x1 - rad, y1 + 0.8 * s, 1, 1, 1, 0.10 * k * a, t)
+  ui.DrawRect(x0, y0, x1, y1, 0, 0, 0, depthClamp(0.55 * k) * a, rad, 1)
+  local kr, kg, kb, ka = unpack4(C.border, a)
+  ui.DrawRect(x0, y0, x1, y1, kr, kg, kb, ka, rad, 1)
+end
+
 -- ---------------------------------------------------------------- bars
 -- Displayed values ease toward the real one, and a lost part lingers as a pale "trail" before it drains, so a hit
 -- is easy to read. Keyed by the bar's id.

@@ -206,7 +206,7 @@ local function body(slot, c, w, x, y, width, height, s)
   local oh = height - header * s - INPUT * s - 16 * s
   local wx, wy = ui.GetWindowPos()
   local cb = C.chatBg -- (a light palette's: a dark page under the lines, whose colours are the player's user colours)
-  if cb[4] > 0 then ui.DrawRectFilled(x + pad - 4 * s, oy - 2 * s, x + width - pad + 4 * s, oy + math.max(oh, 10) + 2 * s, cb[1], cb[2], cb[3], cb[4], 6 * s) end
+  if cb[4] > 0 then T.Well(x + pad - 4 * s, oy - 2 * s, x + width - pad + 4 * s, oy + math.max(oh, 10) + 2 * s, 6 * s, s, cb) end
   ui.SetCursorPos(x - wx + pad, oy - wy)
   ui.PushChatFont(font, API.chat.FontFace and API.chat.FontFace(slot) or nil) -- (the tab's own face, if any)
   ui.PushStyleColor(ui.Col.ChildBg, 0, 0, 0, 0)
@@ -257,7 +257,7 @@ local function body(slot, c, w, x, y, width, height, s)
   ui.PushFont(T.font.small)
   local cw = ui.CalcTextSize(chip) + 14 * s
   ui.PopFont()
-  ui.DrawRectFilled(ix0, iy, ix1, iy + INPUT * s, C.inset[1], C.inset[2], C.inset[3], 0.85, 6 * s)
+  T.Well(ix0, iy, ix1, iy + INPUT * s, 6 * s, s, C.inset, { alpha = 0.85 })
   ui.DrawRectFilled(ix0 + 3 * s, iy + 3 * s, ix0 + 3 * s + cw, iy + INPUT * s - 3 * s, C.accent[1], C.accent[2], C.accent[3], 0.16, 4 * s)
   local _, sh = T.TextSize("Ag", T.font.small)
   T.Text(ix0 + 3 * s + cw / 2, iy + (INPUT * s - sh) / 2, chip, C.accent, T.font.small, "center")
